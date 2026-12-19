@@ -1,16 +1,25 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Menu, X } from 'lucide-react';
+import { Menu, User, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useStore } from '../context/StoreContext';
 
 export default function Navbar({ variant = 'light' }) {
-  const { totalItems, setIsCartOpen, setIsSearchOpen } = useStore();
+  const {
+    user,
+    userProfile,
+    storeSettings,
+    totalItems,
+    setIsCartOpen,
+    setIsSearchOpen,
+    setIsAuthModalOpen,
+  } = useStore();
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
 
   const isPink = variant === 'pink';
+  const firstName = (userProfile?.name || user?.displayName || '').split(' ')[0];
 
   const handleNavClick = (target) => {
     setMobileOpen(false);
@@ -29,10 +38,11 @@ export default function Navbar({ variant = 'light' }) {
   };
 
   const navItems = [
+    { label: 'HOME', target: '/' },
     { label: 'NEW IN', target: '#hero' },
     { label: 'COLLECTION', target: '/collection' },
     { label: 'BEST SELLERS', target: '#best-sellers' },
-    { label: 'ACCESSORIES', target: '#categories' },
+    { label: 'TRACK ORDER', target: '/track-order' },
   ];
 
   return (
@@ -47,15 +57,17 @@ export default function Navbar({ variant = 'light' }) {
           to="/"
           className="font-display text-2xl sm:text-[26px] font-bold tracking-tight leading-none flex items-center gap-1.5"
         >
-          <span>KNOTÉ</span>
+          <span>{storeSettings.storeName || 'KNOTÉ'}</span>
         </Link>
 
         {/* Center Desktop Navigation */}
         <nav className="hidden md:flex items-center gap-7 lg:gap-9">
           {navItems.map((item) => {
             const isActive =
+              (item.target === '/' && location.pathname === '/') ||
               (item.target === '/collection' && location.pathname === '/collection') ||
-              (item.target === '#hero' && location.pathname === '/');
+              (item.target === '/track-order' &&
+                (location.pathname === '/track-order' || location.pathname === '/account'));
             return (
               <button
                 key={item.label}
@@ -71,13 +83,30 @@ export default function Navbar({ variant = 'light' }) {
         </nav>
 
         {/* Right Actions */}
-        <div className="flex items-center gap-4 sm:gap-6">
+        <div className="flex items-center gap-4 sm:gap-5">
           <button
             onClick={() => setIsSearchOpen(true)}
             className="hidden sm:inline-block font-mono-meta text-[11px] tracking-[0.12em] uppercase cursor-pointer hover:opacity-65 transition-opacity"
           >
             SEARCH
           </button>
+
+          {user ? (
+            <button
+              onClick={() => navigate('/account')}
+              className="hidden sm:inline-flex items-center gap-1.5 font-mono-meta text-[11px] tracking-[0.12em] uppercase cursor-pointer hover:text-[#FF3193] transition-colors"
+            >
+              <User className="w-3.5 h-3.5" />
+              <span>{firstName || 'ACCOUNT'}</span>
+            </button>
+          ) : (
+            <button
+              onClick={() => setIsAuthModalOpen(true)}
+              className="hidden sm:inline-block font-mono-meta text-[11px] tracking-[0.12em] uppercase cursor-pointer hover:text-[#FF3193] transition-colors"
+            >
+              LOGIN
+            </button>
+          )}
 
           <button
             onClick={() => setIsCartOpen(true)}
@@ -107,7 +136,9 @@ export default function Navbar({ variant = 'light' }) {
             className="fixed inset-0 z-50 bg-[#090909] text-white flex flex-col justify-between p-6"
           >
             <div className="flex items-center justify-between">
-              <span className="font-display text-2xl font-bold tracking-tight">KNOTÉ</span>
+              <span className="font-display text-2xl font-bold tracking-tight">
+                {storeSettings.storeName || 'KNOTÉ'}
+              </span>
               <button
                 onClick={() => setMobileOpen(false)}
                 aria-label="Close menu"
@@ -139,6 +170,20 @@ export default function Navbar({ variant = 'light' }) {
               >
                 <span className="font-mono-meta text-xs text-[#999999] mr-3">05</span>
                 SEARCH
+              </button>
+              <button
+                onClick={() => {
+                  setMobileOpen(false);
+                  if (user) {
+                    navigate('/account');
+                  } else {
+                    setIsAuthModalOpen(true);
+                  }
+                }}
+                className="text-left font-display text-3xl font-bold tracking-tight hover:text-[#FF3193] transition-colors cursor-pointer"
+              >
+                <span className="font-mono-meta text-xs text-[#999999] mr-3">06</span>
+                {user ? `ACCOUNT (${firstName || 'ME'})` : 'LOGIN / REGISTER'}
               </button>
             </div>
 

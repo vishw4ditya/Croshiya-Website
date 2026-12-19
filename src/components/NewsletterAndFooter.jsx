@@ -1,11 +1,18 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useStore } from '../context/StoreContext';
 
 const CURRENT_YEAR = new Date().getFullYear();
 
 export default function NewsletterAndFooter() {
+  const { storeSettings } = useStore();
   const [email, setEmail] = useState('');
   const [status, setStatus] = useState('idle'); // idle | error | success
+
+  const storeName = storeSettings?.storeName || 'KNOTÉ';
+  const storeDescription =
+    storeSettings?.storeDescription ||
+    'Handmade crochet fashion, bags, and botanical objects crafted stitch by stitch.';
 
   const handleSubscribe = (e) => {
     e.preventDefault();
@@ -78,11 +85,18 @@ export default function NewsletterAndFooter() {
       <div className="py-14 px-5 sm:px-8 lg:px-12 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-12 gap-8">
         <div className="col-span-2 lg:col-span-4">
           <Link to="/" className="font-display text-3xl font-bold tracking-tight">
-            KNOTÉ
+            {storeName}
           </Link>
           <p className="text-sm text-white/60 mt-3 max-w-xs leading-relaxed">
-            Handmade crochet fashion, bags, and botanical objects crafted stitch by stitch.
+            {storeDescription}
           </p>
+          <div className="mt-4 space-y-1 text-xs text-white/55 font-mono-meta">
+            {storeSettings?.contactEmail && <p>{storeSettings.contactEmail}</p>}
+            {storeSettings?.phone && <p>{storeSettings.phone}</p>}
+            {storeSettings?.address && (
+              <p className="leading-relaxed">{storeSettings.address}</p>
+            )}
+          </div>
         </div>
 
         <div className="lg:col-span-2 flex flex-col gap-2.5">
@@ -134,6 +148,12 @@ export default function NewsletterAndFooter() {
           <a href="/#story" className="text-sm text-white/80 hover:text-[#FF3193]">
             About Us
           </a>
+          <Link to="/track-order" className="text-sm text-white/80 hover:text-[#FF3193]">
+            Track Order
+          </Link>
+          <Link to="/account" className="text-sm text-white/80 hover:text-[#FF3193]">
+            My Account
+          </Link>
           <a href="/#custom-order" className="text-sm text-white/80 hover:text-[#FF3193]">
             Contact
           </a>
@@ -164,7 +184,7 @@ export default function NewsletterAndFooter() {
 
       {/* Bottom Copyright */}
       <div className="border-t border-white/10 py-6 px-5 sm:px-8 lg:px-12 flex flex-col sm:flex-row items-center justify-between gap-3 font-mono-meta text-[10px] tracking-[0.12em] uppercase text-[#999999]">
-        <span>© {CURRENT_YEAR} KNOTÉ HANDMADE CROCHET STUDIO.</span>
+        <span>© {CURRENT_YEAR} {storeName.toUpperCase()} HANDMADE CROCHET STUDIO.</span>
         <span>WEAR YOUR CREATIVITY.</span>
       </div>
     </footer>

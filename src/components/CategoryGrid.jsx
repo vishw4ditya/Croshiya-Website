@@ -1,15 +1,14 @@
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ArrowUpRight } from 'lucide-react';
-import { CATEGORIES } from '../data/products';
 import { useStore } from '../context/StoreContext';
 
 export default function CategoryGrid() {
   const navigate = useNavigate();
-  const { setIsCustomOrderOpen } = useStore();
+  const { categories, setIsCustomOrderOpen } = useStore();
 
   const handleCategoryClick = (filter) => {
-    if (filter === 'CUSTOM') {
+    if (filter === 'CUSTOM' || String(filter).toLowerCase().includes('custom')) {
       setIsCustomOrderOpen(true);
     } else {
       navigate(`/collection?category=${encodeURIComponent(filter)}`);
@@ -36,16 +35,16 @@ export default function CategoryGrid() {
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-        {CATEGORIES.map((cat, idx) => {
+        {categories.map((cat, idx) => {
           const isBlack = cat.bg === '#090909';
           return (
             <motion.button
-              key={cat.title}
+              key={cat.id || cat.title}
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.15 }}
               transition={{ duration: 0.4, delay: idx * 0.06 }}
-              onClick={() => handleCategoryClick(cat.filter)}
+              onClick={() => handleCategoryClick(cat.filter || cat.title)}
               className="group relative rounded-2xl overflow-hidden text-left cursor-pointer border border-[#090909]/10 bg-white"
             >
               <div
@@ -74,10 +73,17 @@ export default function CategoryGrid() {
               </div>
 
               <div className="px-5 py-4 flex items-center justify-between bg-[#F4F2EE]">
-                <h3 className="font-display text-lg font-bold uppercase tracking-tight">
-                  {cat.title}
-                </h3>
-                <span className="font-mono-meta text-[10px] tracking-[0.12em] uppercase text-[#999999] group-hover:text-[#FF3193] transition-colors">
+                <div>
+                  <h3 className="font-display text-lg font-bold uppercase tracking-tight">
+                    {cat.title}
+                  </h3>
+                  {cat.description && (
+                    <p className="text-xs text-[#999999] mt-0.5 line-clamp-1">
+                      {cat.description}
+                    </p>
+                  )}
+                </div>
+                <span className="font-mono-meta text-[10px] tracking-[0.12em] uppercase text-[#999999] group-hover:text-[#FF3193] transition-colors shrink-0 ml-2">
                   EXPLORE →
                 </span>
               </div>

@@ -1,7 +1,7 @@
 import { useState, useMemo } from 'react';
 import { Plus, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { PRODUCTS, CHECKOUT_ADDONS, formatINR } from '../data/products';
+import { CHECKOUT_ADDONS, formatINR } from '../data/products';
 import { useStore } from '../context/StoreContext';
 import HangingCrochetProduct from './HangingCrochetProduct';
 
@@ -14,9 +14,8 @@ const TIERS = [
 ];
 
 export default function StackItLouder() {
-  const { addManyItems, addItem } = useStore();
+  const { products, addManyItems, addItem } = useStore();
 
-  // Default 3-piece bundle matching prompt example
   const [selectedIds, setSelectedIds] = useState([
     'cobalt-chunky-tote',
     'striped-bucket-hat',
@@ -24,10 +23,15 @@ export default function StackItLouder() {
   ]);
   const [pickerSlotIndex, setPickerSlotIndex] = useState(null);
 
-  const selectedProducts = useMemo(
-    () => selectedIds.map((id) => PRODUCTS.find((p) => p.id === id)).filter(Boolean),
-    [selectedIds]
-  );
+  const selectedProducts = useMemo(() => {
+    const matched = selectedIds
+      .map((id) => products.find((p) => p.id === id))
+      .filter(Boolean);
+    if (matched.length === 0 && products.length >= 3) {
+      return products.slice(0, 3);
+    }
+    return matched;
+  }, [selectedIds, products]);
 
   const pieceCount = selectedProducts.length;
   const activeDiscount =
@@ -57,7 +61,7 @@ export default function StackItLouder() {
 
   const handleTierClick = (targetCount) => {
     if (targetCount > selectedIds.length) {
-      const available = PRODUCTS.filter((p) => !selectedIds.includes(p.id));
+      const available = products.filter((p) => !selectedIds.includes(p.id));
       const needed = targetCount - selectedIds.length;
       setSelectedIds((prev) => [
         ...prev,
@@ -286,7 +290,7 @@ export default function StackItLouder() {
                 </button>
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                {PRODUCTS.map((p) => (
+                {products.map((p) => (
                   <button
                     key={p.id}
                     onClick={() => handleSelectProductForSlot(p.id)}

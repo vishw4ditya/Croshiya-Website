@@ -1,13 +1,11 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { PRODUCTS, formatINR } from '../data/products';
+import { formatINR } from '../data/products';
 import { useStore } from '../context/StoreContext';
 import HangingCrochetProduct from './HangingCrochetProduct';
 
-// Rail anchor coordinates (% within the hero rail stage)
-// Runs diagonally from upper-left-center down toward center-right
 const RAIL_SLOTS = [
   { left: '4%', top: '8%', width: '48%', zIndex: 30, opacity: 1, phase: 0, duration: 5.2, amp: 1.7 },
   { left: '34%', top: '18%', width: '27%', zIndex: 24, opacity: 0.96, phase: 0.8, duration: 4.7, amp: 2.1 },
@@ -19,33 +17,46 @@ const RAIL_SLOTS = [
 ];
 
 export default function HeroRail() {
-  // Start on item 03 (Cobalt Chunky Tote) just like Reference Screenshot 1
-  const [activeIndex, setActiveIndex] = useState(2);
-  const { addItem } = useStore();
+  const { products, websiteContent, addItem } = useStore();
+  const heroCfg = websiteContent?.hero || {};
 
-  const total = PRODUCTS.length;
-  const activeProduct = PRODUCTS[activeIndex];
+  // Compute initial index from featuredProduct if provided in websiteContent/main
+  const defaultIdx = useMemo(() => {
+    if (heroCfg.featuredProduct) {
+      const idx = products.findIndex(
+        (p) =>
+          p.id === heroCfg.featuredProduct ||
+          p.name.toLowerCase() === String(heroCfg.featuredProduct).toLowerCase()
+      );
+      if (idx >= 0) return idx;
+    }
+    return Math.min(2, Math.max(0, products.length - 1));
+  }, [products, heroCfg.featuredProduct]);
 
-  const goPrev = () => setActiveIndex((prev) => (prev - 1 + total) % total);
-  const goNext = () => setActiveIndex((prev) => (prev + 1) % total);
+  const [userIndex, setUserIndex] = useState(null);
+  const total = products.length;
+  const activeIndex = userIndex !== null ? userIndex % total : defaultIdx;
+  const activeProduct = products[activeIndex] || products[0];
 
-  // Build visible rail queue starting from activeIndex
-  const railItems = RAIL_SLOTS.map((slot, offset) => {
+  if (!activeProduct) return null;
+
+  const goPrev = () => setUserIndex((activeIndex - 1 + total) % total);
+  const goNext = () => setUserIndex((activeIndex + 1) % total);
+
+  const visibleSlotCount = Math.min(RAIL_SLOTS.length, total);
+  const railItems = RAIL_SLOTS.slice(0, visibleSlotCount).map((slot, offset) => {
     const productIndex = (activeIndex + offset) % total;
     return {
       slot,
       offset,
       productIndex,
-      product: PRODUCTS[productIndex],
+      product: products[productIndex],
     };
   });
 
   const handleDragEnd = (_event, info) => {
-    if (info.offset.x < -45) {
-      goNext();
-    } else if (info.offset.x > 45) {
-      goPrev();
-    }
+    if (info.offset.x < -45) goNext();
+    else if (info.offset.x > 45) goPrev();
   };
 
   const progressRatio = (activeIndex + 1) / total;
@@ -53,6 +64,15 @@ export default function HeroRail() {
   return (
     <section
       id="hero"
+      style={
+        heroCfg.backgroundImage
+          ? {
+              backgroundImage: `linear-gradient(rgba(244,242,238,0.88), rgba(244,242,238,0.92)), url(${heroCfg.backgroundImage})`,
+              backgroundSize: 'cover',
+              backgroundPosition: 'center',
+            }
+          : undefined
+      }
       className="relative w-full min-h-[calc(100vh-76px)] bg-[#F4F2EE] flex flex-col justify-between overflow-hidden px-5 sm:px-8 lg:px-12 pb-7 pt-2"
     >
       {/* Main Grid: Left Rail Stage + Right Editorial Info */}
@@ -80,7 +100,6 @@ export default function HeroRail() {
           onDragEnd={handleDragEnd}
           className="lg:col-span-8 relative h-[430px] sm:h-[520px] lg:h-[600px] xl:pl-8 cursor-grab active:cursor-grabbing select-none"
         >
-          {/* Perspective Metal Clothing Rail */}
           <svg
             viewBox="0 0 1000 560"
             className="absolute inset-0 w-full h-full pointer-events-none z-10"
@@ -95,7 +114,6 @@ export default function HeroRail() {
                 <stop offset="100%" stopColor="#555555" />
               </linearGradient>
             </defs>
-            {/* Subtle drop shadow under rail */}
             <line
               x1="150"
               y1="6"
@@ -105,7 +123,6 @@ export default function HeroRail() {
               strokeWidth="9"
               strokeLinecap="round"
             />
-            {/* Main brushed steel diagonal rail */}
             <line
               x1="150"
               y1="0"
@@ -115,11 +132,9 @@ export default function HeroRail() {
               strokeWidth="6.5"
               strokeLinecap="round"
             />
-            {/* Rail end-cap */}
             <circle cx="928" cy="289" r="7" fill="#777777" stroke="#222222" strokeWidth="1.5" />
           </svg>
 
-          {/* Receding + Active Hanging Crochet Products */}
           <div className="relative w-full h-full">
             {railItems.map(({ slot, offset, productIndex, product }) => {
               const isFront = offset === 0;
@@ -137,7 +152,7 @@ export default function HeroRail() {
                   transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
                   className={`absolute ${!isFront ? 'cursor-pointer hidden sm:block' : ''}`}
                   onClick={() => {
-                    if (!isFront) setActiveIndex(productIndex);
+                    if (!isFront) setUserIndex(productIndex);
                   }}
                 >
                   <HangingCrochetProduct
@@ -172,7 +187,8 @@ export default function HeroRail() {
               transition={{ duration: 0.3, ease: 'easeOut' }}
             >
               <p className="font-mono-meta text-[11px] tracking-[0.14em] uppercase text-[#090909]/70 mb-3">
-                {activeProduct.number} / {String(total).padStart(2, '0')} — NEW DROP
+                {String(activeIndex + 1).padStart(2, '0')} / {String(total).padStart(2, '0')} —{' '}
+                {activeProduct.isOutOfStock ? 'OUT OF STOCK' : heroCfg.heading || 'NEW DROP'}
               </p>
 
               <h1 className="font-display text-4xl sm:text-5xl xl:text-[52px] font-bold uppercase leading-[0.94] tracking-tight text-[#090909]">
@@ -182,7 +198,9 @@ export default function HeroRail() {
               <div className="w-6 h-[2px] bg-[#090909] my-4" />
 
               <p className="text-sm text-[#090909]/75 leading-relaxed mb-5">
-                {activeProduct.description}
+                {heroCfg.subtitle && activeIndex === defaultIdx
+                  ? heroCfg.subtitle
+                  : activeProduct.description}
               </p>
 
               {/* Spec Table */}
@@ -192,7 +210,7 @@ export default function HeroRail() {
                     MATERIAL
                   </span>
                   <span className="font-mono-meta text-[11px] text-[#090909]">
-                    Handmade Crochet
+                    {activeProduct.material || 'Handmade Crochet'}
                   </span>
                 </div>
                 <div className="flex items-center justify-between py-2.5 border-b border-[#090909]/15">
@@ -213,21 +231,31 @@ export default function HeroRail() {
                 </div>
               </div>
 
-              <div className="mt-5 mb-4 font-display text-2xl font-bold text-[#090909]">
-                {formatINR(activeProduct.price)}
+              <div className="mt-5 mb-4 flex items-baseline gap-3">
+                <span className="font-display text-2xl font-bold text-[#090909]">
+                  {formatINR(activeProduct.price)}
+                </span>
+                {activeProduct.originalPrice && (
+                  <span className="font-display text-base text-[#999999] line-through">
+                    {formatINR(activeProduct.originalPrice)}
+                  </span>
+                )}
               </div>
 
               <motion.button
-                whileHover={{ scale: 1.015 }}
-                whileTap={{ scale: 0.985 }}
+                whileHover={activeProduct.isOutOfStock ? undefined : { scale: 1.015 }}
+                whileTap={activeProduct.isOutOfStock ? undefined : { scale: 0.985 }}
+                disabled={activeProduct.isOutOfStock}
                 onClick={() => addItem(activeProduct)}
-                className="w-full bg-[#090909] text-white font-mono-meta text-[11px] tracking-[0.14em] uppercase py-4 rounded-full cursor-pointer hover:bg-[#FF3193] transition-colors"
+                className="w-full bg-[#090909] text-white font-mono-meta text-[11px] tracking-[0.14em] uppercase py-4 rounded-full cursor-pointer hover:bg-[#FF3193] transition-colors disabled:opacity-45 disabled:cursor-not-allowed"
               >
-                ADD TO BAG
+                {activeProduct.isOutOfStock
+                  ? 'OUT OF STOCK'
+                  : heroCfg.ctaText || 'ADD TO BAG'}
               </motion.button>
 
               <Link
-                to={`/product/${activeProduct.id}`}
+                to={heroCfg.ctaLink || `/product/${activeProduct.id}`}
                 className="inline-flex items-center gap-1.5 mt-4 font-mono-meta text-[11px] tracking-[0.12em] uppercase text-[#090909] border-b border-[#090909] pb-0.5 hover:text-[#2447E8] hover:border-[#2447E8] transition-colors"
               >
                 <span>VIEW DETAILS</span>
@@ -257,7 +285,7 @@ export default function HeroRail() {
             <ArrowLeft className="w-4 h-4" />
           </button>
           <span className="font-mono-meta text-[11px] tracking-[0.12em]">
-            {activeProduct.number} / {String(total).padStart(2, '0')}
+            {String(activeIndex + 1).padStart(2, '0')} / {String(total).padStart(2, '0')}
           </span>
           <button
             onClick={goNext}

@@ -1,4 +1,5 @@
 import { motion } from 'framer-motion';
+import { useStore } from '../context/StoreContext';
 
 const PILLARS = [
   {
@@ -24,6 +25,7 @@ const PILLARS = [
 ];
 
 export default function HandmadeStory() {
+  const { storeSettings } = useStore();
   return (
     <section
       id="story"
@@ -33,7 +35,7 @@ export default function HandmadeStory() {
         {/* Left Editorial Typography & Pillars */}
         <div className="lg:col-span-7">
           <span className="font-mono-meta text-[10px] tracking-[0.14em] uppercase text-[#F8C9DC]">
-            SLOW FASHION · EVERY PIECE IS SPECIAL
+            {(storeSettings?.storeName || 'KNOTÉ').toUpperCase()} STUDIO · SLOW FASHION · EVERY PIECE IS SPECIAL
           </span>
 
           <motion.h2

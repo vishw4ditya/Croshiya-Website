@@ -2,14 +2,15 @@ import { useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { motion } from 'framer-motion';
-import { PRODUCTS, formatINR } from '../data/products';
+import { formatINR } from '../data/products';
 import { useStore } from '../context/StoreContext';
 import HangingCrochetProduct from './HangingCrochetProduct';
 
 export default function BestSellersRail() {
   const railRef = useRef(null);
-  const { addItem } = useStore();
-  const bestSellers = PRODUCTS.filter((p) => p.isBestSeller);
+  const { products, addItem } = useStore();
+  const bestSellers = products.filter((p) => p.isBestSeller);
+  const list = bestSellers.length > 0 ? bestSellers : products.slice(0, 6);
 
   const scrollByAmount = (dir) => {
     if (!railRef.current) return;
@@ -54,7 +55,7 @@ export default function BestSellersRail() {
         ref={railRef}
         className="flex gap-5 overflow-x-auto no-scrollbar scroll-smooth pb-4"
       >
-        {bestSellers.map((product, idx) => {
+        {list.map((product, idx) => {
           const isBlack = product.cardTheme === 'black';
           const bgClass =
             product.cardTheme === 'pink'
@@ -101,10 +102,11 @@ export default function BestSellersRail() {
               </div>
 
               <button
+                disabled={product.isOutOfStock}
                 onClick={() => addItem(product)}
-                className="mt-2.5 w-full border border-[#090909] text-[#090909] font-mono-meta text-[10px] tracking-[0.12em] uppercase py-2.5 rounded-full cursor-pointer hover:bg-[#090909] hover:text-white transition-colors"
+                className="mt-2.5 w-full border border-[#090909] text-[#090909] font-mono-meta text-[10px] tracking-[0.12em] uppercase py-2.5 rounded-full cursor-pointer hover:bg-[#090909] hover:text-white transition-colors disabled:opacity-45 disabled:cursor-not-allowed"
               >
-                QUICK ADD
+                {product.isOutOfStock ? 'OUT OF STOCK' : 'QUICK ADD'}
               </button>
             </motion.div>
           );

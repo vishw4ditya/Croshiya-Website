@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Minus, Plus, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { PRODUCTS, formatINR } from '../data/products';
+import { formatINR } from '../data/products';
 import { useStore } from '../context/StoreContext';
 import HangingCrochetProduct from './HangingCrochetProduct';
 
@@ -17,12 +17,12 @@ export default function ProductDetailSection({
   isStandalonePage = false,
 }) {
   const navigate = useNavigate();
-  const { addItem } = useStore();
+  const { products, addItem } = useStore();
 
   const initialIdx = initialProductId
     ? Math.max(
         0,
-        PRODUCTS.findIndex((p) => p.id === initialProductId)
+        products.findIndex((p) => p.id === initialProductId)
       )
     : 0;
 
@@ -32,25 +32,28 @@ export default function ProductDetailSection({
   const [quantity, setQuantity] = useState(1);
   const [activeTab, setActiveTab] = useState('front');
 
-  const product = PRODUCTS[activeIndex];
-  const total = PRODUCTS.length;
+  const total = products.length;
+  const safeIndex = activeIndex % total;
+  const product = products[safeIndex] || products[0];
+
+  if (!product) return null;
 
   const goPrev = () => {
-    const nextIdx = (activeIndex - 1 + total) % total;
+    const nextIdx = (safeIndex - 1 + total) % total;
     setActiveIndex(nextIdx);
     setSelectedColour(0);
     setSelectedSize(0);
     setQuantity(1);
-    if (isStandalonePage) navigate(`/product/${PRODUCTS[nextIdx].id}`, { replace: true });
+    if (isStandalonePage) navigate(`/product/${products[nextIdx].id}`, { replace: true });
   };
 
   const goNext = () => {
-    const nextIdx = (activeIndex + 1) % total;
+    const nextIdx = (safeIndex + 1) % total;
     setActiveIndex(nextIdx);
     setSelectedColour(0);
     setSelectedSize(0);
     setQuantity(1);
-    if (isStandalonePage) navigate(`/product/${PRODUCTS[nextIdx].id}`, { replace: true });
+    if (isStandalonePage) navigate(`/product/${products[nextIdx].id}`, { replace: true });
   };
 
   const handleAddToBag = () => {
@@ -61,8 +64,9 @@ export default function ProductDetailSection({
     });
   };
 
-  // Receding rail pieces behind the main product
-  const railBehind = [1, 2, 3].map((offset) => PRODUCTS[(activeIndex + offset) % total]);
+  const railBehind = [1, 2, 3]
+    .filter((offset) => offset < total)
+    .map((offset) => products[(safeIndex + offset) % total]);
 
   return (
     <section
@@ -97,7 +101,7 @@ export default function ProductDetailSection({
           <div className="relative w-[1px] h-28 bg-[#090909]/25">
             <motion.div
               className="absolute left-1/2 -translate-x-1/2 w-[3px] h-4 bg-[#090909] rounded-full"
-              animate={{ top: `${((activeIndex + 1) / total) * 86}%` }}
+              animate={{ top: `${((safeIndex + 1) / total) * 86}%` }}
               transition={{ type: 'spring', stiffness: 220, damping: 24 }}
             />
           </div>
@@ -283,12 +287,13 @@ export default function ProductDetailSection({
           </div>
 
           <motion.button
-            whileHover={{ scale: 1.015 }}
-            whileTap={{ scale: 0.985 }}
+            whileHover={product.isOutOfStock ? undefined : { scale: 1.015 }}
+            whileTap={product.isOutOfStock ? undefined : { scale: 0.985 }}
+            disabled={product.isOutOfStock}
             onClick={handleAddToBag}
-            className="w-full bg-[#090909] text-white font-mono-meta text-[11px] tracking-[0.14em] uppercase py-4 rounded-full cursor-pointer hover:bg-white hover:text-[#090909] transition-colors"
+            className="w-full bg-[#090909] text-white font-mono-meta text-[11px] tracking-[0.14em] uppercase py-4 rounded-full cursor-pointer hover:bg-white hover:text-[#090909] transition-colors disabled:opacity-45 disabled:cursor-not-allowed"
           >
-            ADD TO BAG
+            {product.isOutOfStock ? 'OUT OF STOCK' : 'ADD TO BAG'}
           </motion.button>
         </div>
 

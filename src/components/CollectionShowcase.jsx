@@ -1,16 +1,9 @@
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
-import { PRODUCTS, formatINR } from '../data/products';
+import { formatINR } from '../data/products';
 import { useStore } from '../context/StoreContext';
 import HangingCrochetProduct from './HangingCrochetProduct';
-
-const SHOWCASE_IDS = [
-  'cobalt-chunky-tote',
-  'tulip-daisy-bouquet',
-  'striped-bucket-hat',
-  'noir-ivory-market-tote',
-];
 
 const CARD_BG_MAP = {
   pink: 'bg-burst-pink',
@@ -19,14 +12,14 @@ const CARD_BG_MAP = {
   black: 'bg-[#090909]',
 };
 
-// Match the 4 distinct card themes from Reference Screenshot 2
 const CARD_THEMES = ['pink', 'blue', 'softpink', 'black'];
 
 export default function CollectionShowcase() {
-  const { addItem } = useStore();
-  const showcaseProducts = SHOWCASE_IDS.map((id) =>
-    PRODUCTS.find((p) => p.id === id)
-  ).filter(Boolean);
+  const { products, addItem } = useStore();
+
+  // Prefer featured or newArrival products, up to 4 cards
+  const featured = products.filter((p) => p.featured || p.isNewIn);
+  const showcaseProducts = (featured.length >= 4 ? featured : products).slice(0, 4);
 
   return (
     <section
@@ -53,7 +46,7 @@ export default function CollectionShowcase() {
             to="/collection"
             className="inline-flex items-center gap-2 border border-[#090909] rounded-full px-5 py-2.5 font-mono-meta text-[11px] tracking-[0.12em] uppercase hover:bg-[#090909] hover:text-white transition-colors"
           >
-            <span>SHOP ALL {PRODUCTS.length}</span>
+            <span>SHOP ALL {products.length}</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>
@@ -64,7 +57,8 @@ export default function CollectionShowcase() {
         {showcaseProducts.map((product, index) => {
           const theme = CARD_THEMES[index] || product.cardTheme;
           const isBlackCard = theme === 'black';
-          const badgeIsPink = product.badge === 'LIMITED';
+          const badgeIsPink =
+            product.badge === 'LIMITED' || product.badge === 'OUT OF STOCK';
 
           return (
             <motion.article
@@ -79,7 +73,6 @@ export default function CollectionShowcase() {
               <div
                 className={`relative rounded-2xl overflow-hidden h-[390px] sm:h-[420px] flex flex-col items-center justify-start pt-4 px-5 transition-transform duration-500 ${CARD_BG_MAP[theme]}`}
               >
-                {/* Metal Rail Bar at Top of Card */}
                 <div
                   className={`absolute top-5 inset-x-0 h-[3px] z-10 ${
                     isBlackCard
@@ -88,10 +81,8 @@ export default function CollectionShowcase() {
                   }`}
                 />
 
-                {/* Subtle Animated Glow on Hover */}
                 <div className="absolute inset-0 bg-white/0 group-hover:bg-white/10 transition-colors duration-300 pointer-events-none" />
 
-                {/* Hanging Crochet Product */}
                 <Link
                   to={`/product/${product.id}`}
                   className="relative z-10 w-full flex-1 flex items-start justify-center pt-1"
@@ -108,7 +99,6 @@ export default function CollectionShowcase() {
                   />
                 </Link>
 
-                {/* Badge */}
                 <span
                   className={`absolute bottom-4 left-4 z-20 font-mono-meta text-[10px] tracking-[0.12em] uppercase px-3.5 py-1.5 rounded-full font-bold ${
                     badgeIsPink
@@ -119,7 +109,6 @@ export default function CollectionShowcase() {
                   {product.badge}
                 </span>
 
-                {/* Quick Hover Colour Dots */}
                 <div className="absolute bottom-4 right-4 z-20 flex items-center gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
                   {product.colours.map((c) => (
                     <span
@@ -137,13 +126,20 @@ export default function CollectionShowcase() {
                 <div className="flex items-baseline justify-between gap-2">
                   <Link
                     to={`/product/${product.id}`}
-                    className="font-display text-base font-bold uppercase tracking-tight hover:text-[#FF3193] transition-colors"
+                    className="font-display text-base font-bold uppercase tracking-tight hover:text-[#FF3193] transition-colors truncate"
                   >
                     {product.shortName}
                   </Link>
-                  <span className="font-display text-base font-bold">
-                    {formatINR(product.price)}
-                  </span>
+                  <div className="flex items-baseline gap-2 shrink-0">
+                    {product.originalPrice && (
+                      <span className="font-display text-xs text-[#999999] line-through">
+                        {formatINR(product.originalPrice)}
+                      </span>
+                    )}
+                    <span className="font-display text-base font-bold">
+                      {formatINR(product.price)}
+                    </span>
+                  </div>
                 </div>
 
                 <p className="font-mono-meta text-[11px] text-[#999999] truncate">
@@ -151,11 +147,12 @@ export default function CollectionShowcase() {
                 </p>
 
                 <motion.button
-                  whileTap={{ scale: 0.98 }}
+                  whileTap={product.isOutOfStock ? undefined : { scale: 0.98 }}
+                  disabled={product.isOutOfStock}
                   onClick={() => addItem(product)}
-                  className="mt-2 w-full bg-[#090909] text-white font-mono-meta text-[11px] tracking-[0.12em] uppercase py-3 rounded-full cursor-pointer hover:bg-[#FF3193] transition-colors"
+                  className="mt-2 w-full bg-[#090909] text-white font-mono-meta text-[11px] tracking-[0.12em] uppercase py-3 rounded-full cursor-pointer hover:bg-[#FF3193] transition-colors disabled:opacity-45 disabled:cursor-not-allowed"
                 >
-                  ADD TO BAG
+                  {product.isOutOfStock ? 'OUT OF STOCK' : 'ADD TO BAG'}
                 </motion.button>
               </div>
             </motion.article>

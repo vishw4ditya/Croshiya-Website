@@ -2,23 +2,23 @@ import { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Search, X } from 'lucide-react';
-import { PRODUCTS, formatINR } from '../data/products';
+import { formatINR } from '../data/products';
 import { useStore } from '../context/StoreContext';
 
 export default function SearchOverlay() {
-  const { isSearchOpen, setIsSearchOpen } = useStore();
+  const { products, isSearchOpen, setIsSearchOpen } = useStore();
   const [query, setQuery] = useState('');
 
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return PRODUCTS.slice(0, 6);
-    return PRODUCTS.filter(
+    if (!q) return products.slice(0, 6);
+    return products.filter(
       (p) =>
         p.name.toLowerCase().includes(q) ||
         p.category.toLowerCase().includes(q) ||
         p.description.toLowerCase().includes(q)
     );
-  }, [query]);
+  }, [query, products]);
 
   return (
     <AnimatePresence>

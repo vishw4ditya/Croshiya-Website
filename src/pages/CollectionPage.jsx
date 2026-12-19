@@ -1,20 +1,12 @@
 import { useMemo, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
+import BannerBar from '../components/BannerBar';
 import Navbar from '../components/Navbar';
 import NewsletterAndFooter from '../components/NewsletterAndFooter';
 import HangingCrochetProduct from '../components/HangingCrochetProduct';
-import { PRODUCTS, formatINR } from '../data/products';
+import { formatINR } from '../data/products';
 import { useStore } from '../context/StoreContext';
-
-const FILTER_TABS = [
-  'ALL',
-  'Crochet Bags',
-  'Crochet Clothing',
-  'Crochet Flowers',
-  'Crochet Accessories',
-  'Crochet Plushies',
-];
 
 const BG_THEMES = {
   pink: 'bg-burst-pink',
@@ -25,19 +17,25 @@ const BG_THEMES = {
 
 export default function CollectionPage() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const { products, addItem } = useStore();
+
+  const filterTabs = useMemo(() => {
+    const cats = Array.from(new Set(products.map((p) => p.category).filter(Boolean)));
+    return ['ALL', ...cats];
+  }, [products]);
+
   const paramCat = searchParams.get('category');
   const activeFilter =
-    paramCat && FILTER_TABS.includes(paramCat) ? paramCat : 'ALL';
-  const { addItem } = useStore();
+    paramCat && filterTabs.includes(paramCat) ? paramCat : 'ALL';
 
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
 
   const filtered = useMemo(() => {
-    if (activeFilter === 'ALL') return PRODUCTS;
-    return PRODUCTS.filter((p) => p.category === activeFilter);
-  }, [activeFilter]);
+    if (activeFilter === 'ALL') return products;
+    return products.filter((p) => p.category === activeFilter);
+  }, [activeFilter, products]);
 
   const handleFilterChange = (tab) => {
     if (tab === 'ALL') {
@@ -55,6 +53,7 @@ export default function CollectionPage() {
       transition={{ duration: 0.25 }}
       className="min-h-screen w-full bg-[#F4F2EE] text-[#090909] flex flex-col"
     >
+      <BannerBar />
       <Navbar />
 
       <main className="flex-1 px-5 sm:px-8 lg:px-12 py-12 sm:py-16">
@@ -69,7 +68,7 @@ export default function CollectionPage() {
           </div>
 
           <div className="flex flex-wrap gap-2">
-            {FILTER_TABS.map((tab) => {
+            {filterTabs.map((tab) => {
               const isActive = activeFilter === tab;
               return (
                 <button
@@ -131,7 +130,7 @@ export default function CollectionPage() {
 
                   <span
                     className={`absolute bottom-4 left-4 z-20 font-mono-meta text-[10px] tracking-[0.12em] uppercase px-3.5 py-1.5 rounded-full font-bold ${
-                      product.badge === 'LIMITED'
+                      product.badge === 'LIMITED' || product.badge === 'OUT OF STOCK'
                         ? 'bg-[#FF3193] text-white'
                         : 'bg-white text-[#090909]'
                     }`}
@@ -144,11 +143,11 @@ export default function CollectionPage() {
                   <div className="flex items-baseline justify-between gap-2">
                     <Link
                       to={`/product/${product.id}`}
-                      className="font-display text-base font-bold uppercase tracking-tight hover:text-[#FF3193] transition-colors"
+                      className="font-display text-base font-bold uppercase tracking-tight hover:text-[#FF3193] transition-colors truncate"
                     >
                       {product.shortName}
                     </Link>
-                    <span className="font-display text-base font-bold">
+                    <span className="font-display text-base font-bold shrink-0">
                       {formatINR(product.price)}
                     </span>
                   </div>
@@ -156,10 +155,11 @@ export default function CollectionPage() {
                     {product.colours[0]?.name} · {product.sizeLabel}
                   </p>
                   <button
+                    disabled={product.isOutOfStock}
                     onClick={() => addItem(product)}
-                    className="mt-2 w-full bg-[#090909] text-white font-mono-meta text-[11px] tracking-[0.12em] uppercase py-3 rounded-full cursor-pointer hover:bg-[#FF3193] transition-colors"
+                    className="mt-2 w-full bg-[#090909] text-white font-mono-meta text-[11px] tracking-[0.12em] uppercase py-3 rounded-full cursor-pointer hover:bg-[#FF3193] transition-colors disabled:opacity-45 disabled:cursor-not-allowed"
                   >
-                    ADD TO BAG
+                    {product.isOutOfStock ? 'OUT OF STOCK' : 'ADD TO BAG'}
                   </button>
                 </div>
               </motion.article>
