@@ -1,0 +1,70 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --color-pink: #FF3193;
+    --color-blue: #2447E8;
+    --color-offwhite: #F4F2EE;
+    --color-black: #090909;
+    --color-softpink: #F8C9DC;
+    --color-white: #FFFFFF;
+    --color-grey: #999999;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    overflow-x: hidden;
+  }
+
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: #F4F2EE;
+    color: #090909;
+    overflow-x: hidden;
+  }
+}
+
+.font-display {
+  font-family: 'Space Grotesk', sans-serif;
+}
+
+.font-mono-meta {
+  font-family: 'Space Mono', monospace;
+}
+
+/* Editorial radial burst pattern for vibrant collection cards */
+.bg-burst-pink {
+  background-color: #FF3193;
+  background-image: repeating-conic-gradient(
+    from 0deg at 50% 45%,
+    rgba(255, 255, 255, 0.14) 0deg 12deg,
+    transparent 12deg 28deg
+  );
+}
+
+.bg-burst-softpink {
+  background-color: #F8C9DC;
+  background-image: repeating-conic-gradient(
+    from 10deg at 50% 45%,
+    rgba(255, 255, 255, 0.35) 0deg 12deg,
+    transparent 12deg 28deg
+  );
+}
+
+.bg-burst-blue {
+  background-color: #2447E8;
+  background-image: repeating-conic-gradient(
+    from 5deg at 50% 45%,
+    rgba(255, 255, 255, 0.08) 0deg 14deg,
+    transparent 14deg 30deg
+  );
+}
+
+/* Hide scrollbars cleanly for horizontal rails */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
